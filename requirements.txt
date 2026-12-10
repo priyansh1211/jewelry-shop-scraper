@@ -2,6 +2,5 @@ beautifulsoup4
 selenium
 webdriver-manager
 pandas
-numpy
 tqdm
-matplotlib
+openpyxl
