@@ -1,283 +1,117 @@
-# 💎 Jewelry Shop Scraper
+# Jewelry Shop Lead Scraper
 
-![Python](https://img.shields.io/badge/Python-3.11-blue)
-![Selenium](https://img.shields.io/badge/Selenium-WebDriver-green)
-![BeautifulSoup](https://img.shields.io/badge/BeautifulSoup-4.x-orange)
-![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-yellow)
+A Google Maps scraper that builds a lead list of US jewelry businesses that have a phone number but no official website. Built with Python, Selenium, BeautifulSoup and pandas.
 
-A production-style Google Maps scraper built with Python, Selenium, and BeautifulSoup to discover jewelry businesses across the United States, extract business information, filter qualified leads, and export clean datasets for sales prospecting and lead generation.
+> **Status: work in progress.** The working pipeline currently lives in
+> `notebooks/google_maps_jewelry_scraper.ipynb`. It is being refactored into
+> `src/jewelry_scraper/` with tests, and a July 2026 audit of the output found
+> data-quality bugs that are being fixed (see [Data quality](#data-quality)).
+> Items marked `TODO` are not done yet.
 
----
+## What it produces
 
-## Project Overview
+For every business found, the scraper records:
 
-Finding qualified local business leads manually is time-consuming and difficult to scale.
+| Column | Meaning |
+|---|---|
+| `name` | Business name from the Maps listing |
+| `phone` | Phone number shown on the listing |
+| `address` | Full address |
+| `website` | Website shown on the listing, if any |
+| `has_real_website` | `False` if the website is empty or only a social-media page |
+| `maps_link` | The listing URL (used as the unique ID) |
 
-This project automates the process of searching Google Maps across hundreds of U.S. cities, collecting jewelry business listings, extracting business information, filtering businesses that already have an official website, and exporting structured datasets ready for outreach or further analysis.
+The deliverable for outreach is the filtered list of businesses where `has_real_website` is `False`, with name, phone and address.
 
-The scraper was designed with reliability in mind and includes features such as checkpointing, crash recovery, duplicate removal, configurable search parameters, and incremental data saving for long-running scraping sessions.
+## Results
 
----
+| | July 7, 2026 run (before cleaning) | After cleaning |
+|---|---|---|
+| Businesses kept | 18,428 | TODO |
+| Without a real website (lead list) | 3,999 | TODO |
+| Skipped: closed / no phone / non-US / stale / error | TODO | TODO |
 
-## Features
+## How it works
 
-- Search jewelry businesses across **385+ U.S. cities**
-- Multiple search keywords per city for broader coverage
-- Automatic duplicate removal
-- Resume interrupted scraping sessions
-- Automatic checkpoint saving
-- Chrome restart mechanism to reduce memory issues
-- Skip permanently closed businesses
-- Skip businesses without phone numbers
-- Skip non-U.S. businesses
-- Filter businesses that already have official websites
-- Clean and normalize scraped data
-- Export results as CSV and Excel
-- Manual review workflow for stale listings
-- Configurable cities and search terms
+1. Build search queries: 385 city entries × 4 search terms (`jewelry shop`, `jeweler`, `jewelry store`, `gold shop`) = 1,540 searches. The city list contains 7 alias pairs for the same place (for example `Saint Louis` and `St. Louis`), so about 28 of those searches repeat. TODO: clean the config.
+2. For each search, open Google Maps, scroll the results panel 15 times, and collect listing URLs. Every 35 cities the script saves a checkpoint and waits 90 seconds.
+3. Visit each listing and extract name, phone, address and website.
+4. Skip listings that are permanently closed, have no phone number, are outside the US, or look inactive.
+5. Mark whether the website is a real site or only a social page.
+6. Export CSV (UTF-8 with BOM, so Excel opens it correctly) and Excel files.
 
----
+Reliability features in the notebook: progress is saved every 50 listings and the run resumes from `jewelry_progress.csv`; Chrome restarts every 500 listings and after a timeout or crash; duplicate listings are removed by Maps URL.
 
-## Repository Structure
+## Data quality
+
+I audited the July 7 output files. Findings, and what is being done about each:
+
+| Finding | Count | Status |
+|---|---|---|
+| Missing values written as the text `"nan"` (phone / address / name) | 236 / 426 / 4 | TODO: fix in `clean.py` |
+| Lead-list rows (final file) with no phone / no address | 114 / 129 of 3,999 | TODO: the "skip no phone" rule is not holding |
+| Website filter uses substring matching (`x.com` matches `jewelrybox.com`). Rows classified as "no real website" whose host is not an exact social domain | 159 of 3,999, for example `fastfix.com`, `tjmaxx.tjx.com`, `rolex.com` | TODO: match on the exact domain |
+| Non-US or malformed phone numbers kept (`+420`, `+52`, `+1 0000000`) | a few | TODO |
+| Same name and address under different Maps URLs | 136 | TODO: de-duplicate on more than the URL |
+| Junk names (`G`, `Jj`) and non-jewelry businesses (pawn shops) | TODO: count | TODO |
+
+**The stale-listing filter was wrong.** It skipped a business if *any* review on the page said "5 or more years ago", not if the *most recent* review was old. I manually reviewed 20 random skipped listings: 17 were still active, 1 was closed, 2 were unsure. The rule is being rewritten to use the most recent review date, or removed. TODO: record the result of the fix here.
+
+## Repository layout
+
+This is the layout today. The target layout (a `src/jewelry_scraper/` package with `parse`, `clean`, `validate`, `storage`, `export` and `cli` modules, plus `tests/`) is in progress.
 
 ```text
 jewelry-shop-scraper/
-│
 ├── config/
 │   ├── cities.json
 │   └── search_terms.json
-│
 ├── data/
-│   ├── README.md
-│   └── sample/
-│       ├── jewelry_all_sample.csv
-│       └── jewelry_final_sample.csv
-│
+│   └── sample/            # TODO: real sample rows
 ├── docs/
-│   ├── diagrams/
 │   └── screenshots/
-│
 ├── notebooks/
-│   └── google_maps_jewelry_scraper.ipynb
-│
-├── src/
-│   ├── collect_links.py
-│   ├── scrape_business.py
-│   └── utils.py
-│
-├── .gitignore
+│   └── google_maps_jewelry_scraper.ipynb   # the working pipeline
+├── src/                   # in progress, not runnable yet
 ├── known_limitations.md
-├── LICENSE
-├── README.md
-└── requirements.txt
+├── requirements.txt
+└── README.md
 ```
 
----
-
-## Tech Stack
-
-| Technology | Purpose |
-|------------|---------|
-| Python | Core programming language |
-| Selenium | Browser automation |
-| BeautifulSoup | HTML parsing |
-| Pandas | Data processing |
-| OpenPyXL | Excel export |
-| WebDriver Manager | Automatic ChromeDriver management |
-| tqdm | Progress tracking |
-
----
-
-## Installation
-
-Clone the repository:
+## Setup
 
 ```bash
 git clone https://github.com/priyansh1211/jewelry-shop-scraper.git
-
 cd jewelry-shop-scraper
-```
-
-Install dependencies:
-
-```bash
+python -m venv .venv
 pip install -r requirements.txt
 ```
 
----
+TODO: confirm the Python version, and confirm `requirements.txt` installs cleanly in a new environment (it currently lacks `openpyxl`, which Excel export needs).
 
-## Configuration
+Configuration: edit `config/cities.json` and `config/search_terms.json`. The scraper searches every city with every term.
 
-The scraper has been designed to be configurable without modifying the source code.
+## Limitations
 
-### Cities
+- It depends on Google Maps' current page structure. A layout change can break the selectors.
+- Long runs can trigger CAPTCHAs or rate limiting. Checkpoints and restarts reduce the damage but do not prevent it.
+- The results panel loads as you scroll. A fixed number of scrolls can miss businesses in large cities.
+- Businesses with no public phone number are excluded by design.
+- A business that only has a Facebook or Instagram page counts as having no website.
 
-Edit:
+More detail in [known_limitations.md](known_limitations.md).
 
-```
-config/cities.json
-```
+## Legal and ethical note
 
-to specify the list of cities to search.
+Google's terms of service restrict automated scraping of Maps content. This project was built for learning and as a portfolio sample. Anyone running it is responsible for complying with the terms of the sites they scrape and with local law. The sample data in this repository is deliberately small.
 
-Example:
+## Roadmap
 
-```json
-[
-    "Houston",
-    "Dallas",
-    "Chicago"
-]
-```
-
-### Search Terms
-
-Edit:
-
-```
-config/search_terms.json
-```
-
-Example:
-
-```json
-[
-    "jewelry shop",
-    "jeweler",
-    "jewelry store",
-    "gold shop"
-]
-```
-
-The scraper automatically generates search combinations using every city and every search term.
-
----
-
-## Workflow
-
-The project follows the workflow below:
-
-1. Load configuration files.
-2. Generate Google Maps search queries.
-3. Search Google Maps for every city and keyword combination.
-4. Collect unique business listing URLs.
-5. Resume from previous checkpoints if available.
-6. Visit every business listing.
-7. Extract:
-   - Business name
-   - Phone number
-   - Address
-   - Website
-8. Filter:
-   - Permanently closed businesses
-   - Non-U.S. businesses
-   - Businesses without phone numbers
-   - Businesses with stale activity
-9. Identify businesses without official websites.
-10. Export clean datasets to CSV and Excel.
-
----
-
-## Output Files
-
-The scraper generates several output files during execution.
-
-| File | Description |
-|------|-------------|
-| jewelry_all.csv | All scraped businesses |
-| jewelry_all.xlsx | Excel version of all businesses |
-| jewelry_final.csv | Businesses without official websites |
-| jewelry_final.xlsx | Excel version of filtered businesses |
-| jewelry_progress.csv | Checkpoint for resume support |
-| jewelry_skipped.csv | Businesses skipped during scraping |
-| all_links.json | Cached Google Maps listing URLs |
-
----
-
-## Sample Data
-
-Example output files are available under:
-
-```
-data/sample/
-```
-
-These sample datasets demonstrate the format of the generated files without requiring users to execute the scraper.
-
----
-
-## Engineering Decisions
-
-Several design choices were made to improve reliability during long scraping sessions.
-
-### Resume Support
-
-The scraper automatically resumes from previously saved progress after interruptions.
-
-### Checkpoint Saving
-
-Progress is periodically saved to minimize data loss.
-
-### Chrome Restart
-
-Chrome is restarted after processing a configurable number of listings to reduce memory usage.
-
-### Duplicate Removal
-
-Businesses discovered through multiple search keywords are automatically deduplicated using their Google Maps URL.
-
-### Website Classification
-
-Businesses are classified based on whether they have an official website. Links to common social platforms such as Facebook, Instagram, WhatsApp, X (Twitter), and YouTube are not considered official business websites.
-
----
-
-## Known Limitations
-
-This scraper depends on the current structure of Google Maps.
-
-Possible limitations include:
-
-- Google Maps HTML structure may change over time.
-- Large scraping sessions may trigger rate limiting or CAPTCHA challenges.
-- Some businesses intentionally do not publish phone numbers.
-- Infinite scrolling means not every business is guaranteed to be loaded.
-- Businesses using only social media pages are treated as not having an official website.
-
-Additional details are available in **known_limitations.md**.
-
----
-
-## Future Improvements
-
-Potential enhancements include:
-
-- Playwright implementation
-- Headless execution mode
-- Proxy rotation
-- Parallel scraping
-- Docker support
-- Command-line interface
-- Logging framework
-- Unit testing
-- Retry strategies
-- Automatic CAPTCHA detection
-
----
-
-## Disclaimer
-
-This project was created for educational and portfolio purposes.
-
-Users are responsible for ensuring that their use of this project complies with Google Maps Terms of Service and all applicable laws and regulations.
-
----
+- Move the notebook into a tested package with a command-line entry point
+- Validation step that records a reason for every rejected row
+- Structured logging and retries
+- Playwright version (planned as a separate project)
 
 ## Author
 
-**Priyansh Bhatt**
-
-This project is part of my Python Web Scraping portfolio and demonstrates building reliable, production-inspired data collection pipelines using Selenium, BeautifulSoup, and Pandas.
-
-If you found this repository useful, consider giving it a ⭐.
+Priyansh Bhatt. Built as part of a web scraping portfolio.
