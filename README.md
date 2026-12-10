@@ -80,14 +80,14 @@ jewelry-shop-scraper/
 
 ## Setup
 
+Requires Python 3.12 (tested on 3.12.2, Windows) and Google Chrome.
+
 ```bash
 git clone https://github.com/priyansh1211/jewelry-shop-scraper.git
 cd jewelry-shop-scraper
 python -m venv .venv
 pip install -r requirements.txt
 ```
-
-TODO: confirm the Python version, and confirm `requirements.txt` installs cleanly in a new environment (it currently lacks `openpyxl`, which Excel export needs).
 
 Configuration: edit `config/cities.json` and `config/search_terms.json`. The scraper searches every city with every term.
 
