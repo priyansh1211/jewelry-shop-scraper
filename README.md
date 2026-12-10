@@ -3,7 +3,7 @@
 A Google Maps scraper that builds a lead list of US jewelry businesses that have a phone number but no official website. Built with Python, Selenium, BeautifulSoup and pandas.
 
 > **Status: work in progress.** The working pipeline currently lives in
-> `notebooks/google_maps_jewelry_scraper.ipynb`. It is being refactored into
+> `notebooks/jewelry_scrape.ipynb`. It is being refactored into
 > `src/jewelry_scraper/` with tests, and a July 2026 audit of the output found
 > data-quality bugs that are being fixed (see [Data quality](#data-quality)).
 > Items marked `TODO` are not done yet.
@@ -71,7 +71,7 @@ jewelry-shop-scraper/
 ├── docs/
 │   └── screenshots/
 ├── notebooks/
-│   └── google_maps_jewelry_scraper.ipynb   # the working pipeline
+│   └── jewelry_scrape.ipynb   # the working pipeline
 ├── src/                   # in progress, not runnable yet
 ├── known_limitations.md
 ├── requirements.txt
@@ -86,6 +86,8 @@ Requires Python 3.12 (tested on 3.12.2, Windows) and Google Chrome.
 git clone https://github.com/priyansh1211/jewelry-shop-scraper.git
 cd jewelry-shop-scraper
 python -m venv .venv
+.venv\Scripts\activate # Windows
+# source .venv/bin/activate # MacOS / Linux
 pip install -r requirements.txt
 ```
 
